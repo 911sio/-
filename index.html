@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>社会福祉士 QUEST</title>
+<style>
+:root{--main:#9684bb;--light:#f3eff9;--text:#454052}
+*{box-sizing:border-box}
+body{margin:0;background:#f8f6fa;color:var(--text);font-family:system-ui,"Noto Sans JP",sans-serif}
+header{background:linear-gradient(135deg,#9684bb,#c8afcf);color:white;text-align:center;padding:30px 15px}
+header h1{margin:0;font-size:25px}header p{font-size:13px;margin:8px 0 0}
+main{max-width:680px;margin:auto;padding:20px}
+.panel{background:white;border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 4px 15px #55446612}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{text-align:center;background:white;border-radius:14px;padding:13px 5px}
+.stat strong{display:block;color:var(--main);font-size:23px}.stat small{font-size:11px;color:#888}
+h2{font-size:18px}
+select{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;background:white;color:var(--text);font-size:14px}
+button{cursor:pointer;border:0;border-radius:11px;padding:13px;font-size:14px;font-weight:bold;transition:.2s}
+button:disabled{cursor:default}
+.primary{background:var(--main);color:white;width:100%;margin-top:14px}
+.primary:hover{filter:brightness(.93)}
+.option{display:block;width:100%;text-align:left;background:var(--light);color:var(--text);margin:8px 0;line-height:1.6}
+.option:disabled{opacity:1}.option.correct{background:#dff1e5;color:#286c43}.option.wrong{background:#f8e1e3;color:#a33d4b}
+.question{font-size:17px;line-height:1.8;font-weight:bold;margin:20px 0}
+.progress{height:8px;background:#eee;border-radius:10px;overflow:hidden;margin:12px 0}
+#bar{height:100%;background:var(--main);width:0}
+#feedback{display:none;padding:15px;background:var(--light);border-radius:12px;line-height:1.8;margin-top:15px}
+.hidden{display:none!important}.secondary{background:#eee9f3;color:var(--text);width:100%;margin-top:10px}
+.center{text-align:center}.tag{display:inline-block;background:var(--light);padding:5px 10px;border-radius:20px;font-size:12px;color:var(--main)}
+footer{text-align:center;padding:20px;color:#999;font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>🌸 SOCIAL WORKER QUEST</h1><p>社会福祉士 国家試験合格への道</p></header>
+<main>
+<section class="stats">
+<div class="stat"><strong id="xp">0</strong><small>⭐ 経験値 XP</small></div>
+<div class="stat"><strong id="level">1</strong><small>🏆 レベル</small></div>
+<div class="stat"><strong id="total">0</strong><small>⭕ 正解数</small></div>
+</section>
+<section class="panel" id="home">
+<h2>📚 学習メニュー</h2><p>今日勉強する分野を選ぼう！</p>
+<select id="category">
+<option value="all">すべての分野</option>
+<option>社会福祉の基盤と政策</option><option>高齢者福祉</option><option>障害者福祉</option>
+<option>社会保障</option><option>地域福祉</option><option>権利擁護を支える法制度</option>
+</select>
+<button class="primary" onclick="startGame()">ゲームスタート！</button>
+<p class="center" style="color:#999;font-size:12px">1回5問・正解で10XP獲得！</p>
+</section>
+<section class="panel hidden" id="game">
+<div style="display:flex;justify-content:space-between"><span class="tag" id="categoryName"></span><small id="count"></small></div>
+<div class="progress"><div id="bar"></div></div>
+<div class="question" id="question"></div><div id="options"></div><div id="feedback"></div>
+<button class="primary hidden" id="next" onclick="nextQuestion()">次の問題へ →</button>
+</section>
+<section class="panel hidden center" id="result">
+<h2>🎉 学習終了！</h2><h1 id="resultScore"></h1><p id="resultMessage"></p>
+<button class="primary" onclick="backHome()">もう一度挑戦する</button>
+</section>
+<section class="panel">
+<h2>📊 学習記録</h2><p>これまでの挑戦回数：<b id="attempts">0</b>回</p>
+<p>累計正答率：<b id="accuracy">0</b>％</p>
+<button class="secondary" onclick="resetData()">学習記録をリセット</button>
+</section>
+</main>
+<footer>SOCIAL WORKER QUEST 🌷<br>毎日の積み重ねが合格への一歩！</footer>
+<script>
+"use strict";
+const questions=[
+{category:"社会福祉の基盤と政策",q:"ノーマライゼーションの考え方として適切なものはどれか。",options:["障害のある人を施設で生活させること","誰もが地域で普通の生活を送れる社会を目指すこと","支援を必要とする人を社会から分離すること","福祉サービスを一律に提供すること"],answer:1,explanation:"ノーマライゼーションとは、障害の有無などにかかわらず、誰もが普通の生活を送れる社会を目指す考え方である。"},
+{category:"高齢者福祉",q:"介護保険制度の保険者はどれか。",options:["国","都道府県","市町村・特別区","社会福祉協議会"],answer:2,explanation:"介護保険制度の保険者は市町村および特別区である。"},
+{category:"障害者福祉",q:"障害者基本法が目指す社会として適切なものはどれか。",options:["施設中心の社会","障害者の社会参加を制限する社会","共生社会","医療だけを重視する社会"],answer:2,explanation:"障害者基本法は、障害の有無によって分け隔てられることのない共生社会の実現を目指している。"},
+{category:"社会保障",q:"日本の社会保険に含まれるものはどれか。",options:["生活保護","医療保険","児童扶養手当","生活困窮者自立支援制度"],answer:1,explanation:"医療保険は社会保険の一つである。社会保険には医療・年金・介護・雇用・労災保険がある。"},
+{category:"地域福祉",q:"社会福祉協議会の主な役割はどれか。",options:["地域福祉の推進","裁判の実施","税金の徴収","国会議員の選出"],answer:0,explanation:"社会福祉協議会は、住民や関係機関と協力して地域福祉を推進する民間組織である。"},
+{category:"権利擁護を支える法制度",q:"成年後見制度の主な目的はどれか。",options:["財産を国が管理すること","判断能力が不十分な人の権利や財産を守ること","すべての契約を禁止すること","医療機関への入院を義務づけること"],answer:1,explanation:"成年後見制度は、判断能力が不十分な人の権利や財産を保護し、生活を支援する制度である。"},
+{category:"高齢者福祉",q:"介護保険の第1号被保険者は何歳以上か。",options:["40歳以上","50歳以上","60歳以上","65歳以上"],answer:3,explanation:"第1号被保険者は65歳以上の人である。"},
+{category:"社会福祉の基盤と政策",q:"地域福祉の推進に関する考え方として適切なものはどれか。",options:["地域住民が地域福祉に関心を持つ必要はない","地域住民や関係機関が協力して地域生活課題の解決を目指す","福祉は行政だけが担う","地域での支援活動は禁止されている"],answer:1,explanation:"地域住民や福祉関係者などが協力し、地域生活課題の解決を目指すことが重要である。"},
+{category:"障害者福祉",q:"障害者総合支援法に基づくサービスとして適切なものはどれか。",options:["居宅介護","国民年金","介護休業給付","失業給付"],answer:0,explanation:"居宅介護は障害者総合支援法に基づく障害福祉サービスの一つである。"},
+{category:"社会保障",q:"公的年金制度の基本的な役割はどれか。",options:["老後などの生活を経済的に支えること","すべての人の就職を保証すること","医療費を無料にすること","住宅を無償で提供すること"],answer:0,explanation:"公的年金は老齢・障害・死亡などに備え、生活を経済的に支える社会保障制度である。"}
+];
+let selected=[],current=0,correct=0,answered=0;
+let data={xp:Number(localStorage.getItem("sw_xp"))||0,total:Number(localStorage.getItem("sw_total"))||0,attempts:Number(localStorage.getItem("sw_attempts"))||0};
+function save(){localStorage.setItem("sw_xp",data.xp);localStorage.setItem("sw_total",data.total);localStorage.setItem("sw_attempts",data.attempts);localStorage.setItem("sw_answered",answered);}
+answered=Number(localStorage.getItem("sw_answered"))||0;
+function updateStats(){
+document.getElementById("xp").textContent=data.xp;
+document.getElementById("level").textContent=Math.floor(data.xp/50)+1;
+document.getElementById("total").textContent=data.total;
+document.getElementById("attempts").textContent=data.attempts;
+document.getElementById("accuracy").textContent=answered?Math.round(data.total/answered*100):0;
+}
+function startGame(){
+const category=document.getElementById("category").value;
+selected=questions.filter(q=>category==="all"||q.category===category);
+if(!selected.length){alert("この分野にはまだ問題がありません。");return;}
+selected.sort(()=>Math.random()-.5);selected=selected.slice(0,5);current=0;correct=0;
+document.getElementById("home").classList.add("hidden");
+document.getElementById("result").classList.add("hidden");
+document.getElementById("game").classList.remove("hidden");showQuestion();
+}
+function showQuestion(){
+const q=selected[current];
+document.getElementById("categoryName").textContent=q.category;
+document.getElementById("count").textContent=`${current+1} / ${selected.length}問`;
+document.getElementById("bar").style.width=`${current/selected.length*100}%`;
+document.getElementById("question").textContent=`Q${current+1}. ${q.q}`;
+const area=document.getElementById("options");area.replaceChildren();
+q.options.forEach((option,index)=>{const button=document.createElement("button");button.className="option";button.textContent=`${index+1}. ${option}`;button.onclick=()=>answer(index);area.appendChild(button);});
+document.getElementById("feedback").style.display="none";
+document.getElementById("next").classList.add("hidden");
+}
+function answer(index){
+const q=selected[current],buttons=document.querySelectorAll(".option");
+buttons.forEach((button,i)=>{button.disabled=true;if(i===q.answer)button.classList.add("correct");else if(i===index)button.classList.add("wrong");});
+answered++;
+const feedback=document.getElementById("feedback");feedback.style.display="block";
+if(index===q.answer){correct++;data.total++;data.xp+=10;feedback.innerHTML="⭕ <b>正解！ +10 XP</b><br>"+q.explanation;}
+else{feedback.innerHTML="❌ <b>不正解</b><br>正解："+q.options[q.answer]+"<br><br>"+q.explanation;}
+save();updateStats();
+const next=document.getElementById("next");next.textContent=current===selected.length-1?"結果を見る 🏆":"次の問題へ →";next.classList.remove("hidden");
+}
+function nextQuestion(){current++;if(current<selected.length)showQuestion();else finishGame();}
+function finishGame(){
+document.getElementById("game").classList.add("hidden");
+document.getElementById("result").classList.remove("hidden");
+document.getElementById("bar").style.width="100%";
+document.getElementById("resultScore").textContent=`${correct} / ${selected.length}問 正解！`;
+const rate=Math.round(correct/selected.length*100);
+document.getElementById("resultMessage").textContent=rate===100?"全問正解！すばらしい！🌸":rate>=60?"よく頑張ったね！この調子！✨":"間違えた問題の解説を復習してみよう！";
+data.attempts++;save();updateStats();
+}
+function backHome(){document.getElementById("result").classList.add("hidden");document.getElementById("home").classList.remove("hidden");}
+function resetData(){if(!confirm("すべての学習記録をリセットしますか？"))return;data={xp:0,total:0,attempts:0};answered=0;save();updateStats();}
+updateStats();
+</script>
+</body>
+</html>
